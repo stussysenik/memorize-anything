@@ -559,17 +559,20 @@
   function revealClickedWord(target) {
     const index = Number(target.dataset.index);
     if (!Number.isInteger(index)) return;
-    if (state.mode === "blanks" || state.mode === "speak" || state.mode === "reveal") {
-      if (state.mode === "reveal") {
-        target.classList.toggle("is-revealed");
-        target.classList.toggle("is-hidden");
-        return;
+    if (state.mode === "reveal") {
+      if (target.classList.contains("is-hidden")) {
+        target.classList.remove("is-hidden");
+        target.classList.add("is-revealed");
+      } else if (target.classList.contains("is-revealed")) {
+        target.classList.add("is-hidden");
+        target.classList.remove("is-revealed");
       }
-      if (state.hidden.has(index)) {
-        if (state.revealed.has(index)) state.revealed.delete(index);
-        else state.revealed.add(index);
-        renderPractice();
-      }
+      return;
+    }
+    if ((state.mode === "blanks" || state.mode === "speak") && state.hidden.has(index)) {
+      if (state.revealed.has(index)) state.revealed.delete(index);
+      else state.revealed.add(index);
+      renderPractice();
     }
   }
 
