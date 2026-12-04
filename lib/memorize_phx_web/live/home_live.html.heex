@@ -5,10 +5,18 @@
       <p class="brand-note">Practice recall, not rereading.</p>
     </div>
     <div class="header-actions">
-      <button type="button" class="button button-secondary" id="export-library" phx-hook="ExportLibrary" data-items={Jason.encode!(export_items(@items))}>Export library</button>
+      <button
+        type="button"
+        class="button button-secondary"
+        id="export-library"
+        phx-hook="ExportLibrary"
+        data-items={Jason.encode!(export_items(@items))}
+      >
+        Export library
+      </button>
       <label class="button button-secondary file-label" for="import-library">
         Import library
-        <input id="import-library" type="file" accept="application/json" phx-hook="ImportLibrary">
+        <input id="import-library" type="file" accept="application/json" phx-hook="ImportLibrary" />
       </label>
     </div>
   </header>
@@ -17,7 +25,9 @@
     <section class="panel intro">
       <p class="eyebrow">Any text</p>
       <h1>Keep the words you need.</h1>
-      <p class="lede">Paste a speech, script, poem, essay, prayer, or study note. Practice it in small pieces until you can say it from memory.</p>
+      <p class="lede">
+        Paste a speech, script, poem, essay, prayer, or study note. Practice it in small pieces until you can say it from memory.
+      </p>
     </section>
 
     <section class="panel editor-panel" aria-labelledby="editor-title">
@@ -26,22 +36,48 @@
           <p class="eyebrow">Text</p>
           <h2 id="editor-title">Your memorization</h2>
         </div>
-        <p class="save-state" aria-live="polite"><%= @status %></p>
+        <p class="save-state" aria-live="polite">{@status}</p>
       </div>
 
-      <.form for={@form} id="text-form" phx-change="validate" phx-submit="save" class="editor-form">
+      <.form
+        for={@form}
+        id="text-form"
+        phx-change="validate"
+        phx-submit="save"
+        class="editor-form"
+      >
         <label class="field">
           <span class="field-label">Title</span>
-          <input id="title-input" name="text[title]" class="input" type="text" maxlength="120" placeholder="Morning speech" value={@form[:title].value} required>
+          <input
+            id="title-input"
+            name="text[title]"
+            class="input"
+            type="text"
+            maxlength="120"
+            placeholder="Morning speech"
+            value={@form[:title].value}
+            required
+          />
         </label>
         <label class="field">
           <span class="field-label">Text</span>
-          <textarea id="body-input" name="text[body]" class="input textarea" rows="10" placeholder="Paste the text you want to memorize..." required><%= @form[:body].value %></textarea>
+          <textarea
+            id="body-input"
+            name="text[body]"
+            class="input textarea"
+            rows="10"
+            placeholder="Paste the text you want to memorize..."
+            required
+          ><%= @form[:body].value %></textarea>
         </label>
         <div class="form-row">
-          <p class="meta"><%= word_count(@form[:body].value || "") %> words · <%= line_count(@form[:body].value || "") %> lines</p>
+          <p class="meta">
+            {word_count(@form[:body].value || "")} words · {line_count(@form[:body].value || "")} lines
+          </p>
           <div class="button-row">
-            <button class="button button-secondary" type="button" phx-click="new">New text</button>
+            <button class="button button-secondary" type="button" phx-click="new">
+              New text
+            </button>
             <button class="button button-primary" type="submit">Save text</button>
           </div>
         </div>
@@ -54,17 +90,30 @@
           <p class="eyebrow">Library</p>
           <h2 id="library-title">Saved texts</h2>
         </div>
-        <p class="meta"><%= length(@items) %> <%= if length(@items) == 1, do: "text", else: "texts" %></p>
+        <p class="meta">{length(@items)} {if length(@items) == 1, do: "text", else: "texts"}</p>
       </div>
 
       <div class="library-list" aria-live="polite">
         <p :if={@items == []} class="empty-state">No texts yet. Save one to begin.</p>
-        <div :for={item <- Enum.sort_by(@items, & &1.updated_at, {:desc, DateTime})} class={"library-item #{if item.id == @active_id, do: "is-active", else: ""}"}>
+        <div
+          :for={item <- Enum.sort_by(@items, & &1.updated_at, {:desc, DateTime})}
+          class={"library-item #{if item.id == @active_id, do: "is-active", else: ""}"}
+        >
           <button type="button" class="library-main" phx-click="select" phx-value-id={item.id}>
-            <span class="library-title"><%= item.title %></span>
-            <span class="library-meta"><%= word_count(item.body) %> words · <%= item.progress %>% learned</span>
+            <span class="library-title">{item.title}</span>
+            <span class="library-meta">
+              {word_count(item.body)} words · {item.progress}% learned
+            </span>
           </button>
-          <button type="button" class="library-delete" phx-click="delete" phx-value-id={item.id} data-confirm={"Delete \"#{item.title}\"?"}>Delete</button>
+          <button
+            type="button"
+            class="library-delete"
+            phx-click="delete"
+            phx-value-id={item.id}
+            data-confirm={"Delete \"#{item.title}\"?"}
+          >
+            Delete
+          </button>
         </div>
       </div>
     </section>
@@ -75,55 +124,186 @@
         <div>
           <p class="eyebrow">Practice</p>
           <h2 id="practice-title">Recall</h2>
-          <p class="meta"><%= if active, do: active.title, else: "No text selected" %></p>
+          <p class="meta">{if active, do: active.title, else: "No text selected"}</p>
         </div>
         <div class="progress-wrap">
           <div class="progress-label">
             <span>Progress</span>
-            <span><%= if active, do: active.progress, else: 0 %>%</span>
+            <span>{if active, do: active.progress, else: 0}%</span>
           </div>
-          <div class="progress-track" role="meter" aria-label="Memorization progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={if(active, do: active.progress, else: 0)}>
-            <div class="progress-bar" style={"width: #{if(active, do: active.progress, else: 0)}%"}></div>
+          <div
+            class="progress-track"
+            role="meter"
+            aria-label="Memorization progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow={if(active, do: active.progress, else: 0)}
+          >
+            <div
+              class="progress-bar"
+              style={"width: #{if(active, do: active.progress, else: 0)}%"}
+            >
+            </div>
           </div>
         </div>
       </div>
 
       <div class="mode-row" role="radiogroup" aria-label="Practice mode">
-        <button :for={mode <- ["reveal", "blanks", "first", "type"]} type="button" class={"mode-button #{if @mode == mode, do: "is-active", else: ""}"} phx-click="mode" phx-value-mode={mode}>
-          <%= mode_label(mode) %>
+        <button
+          :for={mode <- ["reveal", "slider", "blanks", "first", "type", "listen", "order"]}
+          type="button"
+          class={"mode-button #{if @mode == mode, do: "is-active", else: ""}"}
+          phx-click="mode"
+          phx-value-mode={mode}
+        >
+          {mode_label(mode)}
         </button>
       </div>
 
       <div class="practice-controls">
         <label class="field compact-field">
-          <span class="field-label">Words at a time</span>
-          <input id="chunk-size" class="range" type="range" min="1" max="12" value={@chunk_size} phx-change="chunk_size" name="size">
-          <span class="meta"><%= @chunk_size %></span>
+          <span class="field-label">
+            {if @chunk_unit == "lines", do: "Lines at a time", else: "Words at a time"}
+          </span>
+          <input
+            id="chunk-size"
+            class="range"
+            type="range"
+            min="1"
+            max={if(@chunk_unit == "lines", do: 6, else: 16)}
+            value={@chunk_size}
+            phx-change="chunk_size"
+            name="size"
+          />
+          <span class="meta">{@chunk_size}</span>
+        </label>
+        <label class="field compact-field">
+          <span class="field-label">Section by</span>
+          <div class="button-row">
+            <button
+              type="button"
+              class={"button button-secondary #{if @chunk_unit == "words", do: "is-selected", else: ""}"}
+              phx-click="chunk_unit"
+              phx-value-unit="words"
+            >
+              Words
+            </button>
+            <button
+              type="button"
+              class={"button button-secondary #{if @chunk_unit == "lines", do: "is-selected", else: ""}"}
+              phx-click="chunk_unit"
+              phx-value-unit="lines"
+            >
+              Lines
+            </button>
+          </div>
+        </label>
+        <label :if={@mode == "blanks"} class="field compact-field">
+          <span class="field-label">Hidden words</span>
+          <input
+            id="hide-level"
+            class="range"
+            type="range"
+            min="10"
+            max="90"
+            value={@hide_level}
+            phx-change="hide_level"
+            name="level"
+          />
+          <span class="meta">{@hide_level}%</span>
         </label>
         <div class="button-row">
           <button class="button button-secondary" type="button" phx-click="prev">Previous</button>
           <button class="button button-secondary" type="button" phx-click="next">Next</button>
-          <button :if={@mode == "blanks"} class="button button-secondary" type="button" phx-click="new_blanks">New blanks</button>
+          <button
+            :if={@mode == "blanks"}
+            class="button button-secondary"
+            type="button"
+            phx-click="new_blanks"
+          >
+            New blanks
+          </button>
+          <button
+            :if={@mode == "blanks"}
+            class="button button-secondary"
+            type="button"
+            phx-click="reveal_all"
+          >
+            Reveal all
+          </button>
+          <button
+            :if={@mode == "blanks"}
+            class="button button-secondary"
+            type="button"
+            phx-click="hide_all"
+          >
+            Hide all
+          </button>
+          <button
+            :if={@mode in ["listen", "slider", "reveal"]}
+            class="button button-secondary"
+            type="button"
+            id="listen-chunk"
+            phx-hook="ListenChunk"
+            data-text={if(active, do: current_chunk_text(active, assigns), else: "")}
+          >
+            Listen to section
+          </button>
         </div>
       </div>
 
       <% active = active_item(assigns) %>
-      <% {start_idx, end_idx, total, count} = if(active, do: current_range(active, assigns), else: {0,0,0,0}) %>
+      <% {start_idx, end_idx, total, count} =
+        if(active, do: current_range(active, assigns), else: {0, 0, 0, 0}) %>
       <div class="practice-surface">
         <div class="practice-meta">
-          <p class="meta"><%= if total == 0, do: "No words yet", else: "Section #{@chunk_index + 1} of #{total}" %></p>
+          <p class="meta">
+            {if total == 0, do: "No words yet", else: "Section #{@chunk_index + 1} of #{total}"}
+          </p>
           <div class="button-row">
-            <button type="button" class="button button-quiet" id="copy-text" phx-hook="CopyText" data-text={if(active, do: active.body, else: "")}>Copy text</button>
-            <button type="button" class="button button-quiet" id="export-text" phx-hook="ExportText" data-item={if(active, do: Jason.encode!(%{id: active.id, title: active.title, body: active.body, progress: active.progress, known_chunks: MapSet.to_list(active.known_chunks || MapSet.new())}), else: "")}>Export text</button>
-            <button type="button" class="button button-quiet" phx-click="mark_known">Mark section learned</button>
+            <button
+              type="button"
+              class="button button-quiet"
+              id="copy-text"
+              phx-hook="CopyText"
+              data-text={if(active, do: active.body, else: "")}
+            >
+              Copy text
+            </button>
+            <button
+              type="button"
+              class="button button-quiet"
+              id="export-text"
+              phx-hook="ExportText"
+              data-item={
+                if(active,
+                  do:
+                    Jason.encode!(%{
+                      id: active.id,
+                      title: active.title,
+                      body: active.body,
+                      progress: active.progress,
+                      known_chunks: MapSet.to_list(active.known_chunks || MapSet.new())
+                    }),
+                  else: ""
+                )
+              }
+            >
+              Export text
+            </button>
+            <button type="button" class="button button-quiet" phx-click="mark_known">
+              Mark section learned
+            </button>
           </div>
         </div>
 
         <div class="practice-content">
           <p :if={is_nil(active)} class="empty-state">Save a text to start practicing.</p>
-          <p :if={active && count == 0} class="empty-state">This text is empty. Add some words to practice.</p>
-          <%= if active && count > 0 do %>
-            <%= for token <- tokens(active.body) do %>
+          <p :if={active && count == 0} class="empty-state">
+            This text is empty. Add some words to practice.
+          </p>
+          <%= if active && count > 0 and @mode not in ["blanks", "order"] do %>
+            <%= for token <- tokens(active.body, assigns) do %>
               <%= if token.word? do %>
                 <% hidden? = hidden_word?(assigns, token.index, start_idx, end_idx) %>
                 <% revealed? = MapSet.member?(@revealed, token.index) %>
@@ -132,21 +312,132 @@
                   class={"word #{word_class(assigns, token.index, start_idx, end_idx, hidden?, revealed?)}"}
                   phx-click="toggle_word"
                   phx-value-index={token.index}
-                  disabled={not clickable_word?(assigns, token.index, start_idx, end_idx, hidden?)}
+                  disabled={
+                    not clickable_word?(assigns, token.index, start_idx, end_idx, hidden?)
+                  }
                 >
-                  <%= display_word(assigns, token.value, token.index, start_idx, end_idx, hidden?, revealed?) %>
+                  {display_word(
+                    assigns,
+                    token.value,
+                    token.index,
+                    start_idx,
+                    end_idx,
+                    hidden?,
+                    revealed?
+                  )}
                 </button>
               <% else %>
-                <span class="ws"><%= token.value %></span>
+                <span class="ws">{token.value}</span>
               <% end %>
             <% end %>
           <% end %>
+
+          <%= if active && count > 0 and @mode == "blanks" do %>
+            <.form for={%{}} as={:fill} id="fill-form" phx-submit="fill_blanks" class="fill-form">
+              <div class="fill-text">
+                <%= for token <- tokens(active.body, assigns) do %>
+                  <%= if token.word? do %>
+                    <% hidden? =
+                      token.index >= start_idx and token.index < end_idx and
+                        MapSet.member?(@hidden, token.index) and
+                        not MapSet.member?(@revealed, token.index) %>
+                    <%= if hidden? do %>
+                      <input
+                        type="text"
+                        name={"g[#{token.index}]"}
+                        class="blank-input"
+                        autocomplete="off"
+                        spellcheck="false"
+                        value={Map.get(@guesses, to_string(token.index), "")}
+                        placeholder={blank_hint(token.value)}
+                        aria-label={"Word #{token.index + 1}"}
+                      />
+                    <% else %>
+                      <span class={"word inline-word #{if(token.index >= start_idx and token.index < end_idx, do: "is-active", else: "")} #{if(MapSet.member?(@revealed, token.index), do: "is-revealed", else: "")}"}>
+                        {token.value}
+                      </span>
+                    <% end %>
+                  <% else %>
+                    <span class="ws">{token.value}</span>
+                  <% end %>
+                <% end %>
+              </div>
+              <div class="form-row fill-actions">
+                <p class="meta">Fill the blanks for this section, then check.</p>
+                <div class="button-row">
+                  <button class="button button-primary" type="submit">Check blanks</button>
+                </div>
+              </div>
+            </.form>
+          <% end %>
+        </div>
+
+        <div :if={@mode == "slider"} class="mode-note">
+          <p class="meta">
+            Use the slider below to hide more of the text, then reveal it when you need a cue.
+          </p>
+          <label class="field compact-field slider-field">
+            <span class="field-label">Reveal amount</span>
+            <input
+              id="reveal-level"
+              class="range"
+              type="range"
+              min="0"
+              max="100"
+              value={@hide_level}
+              phx-change="hide_level"
+              name="level"
+            />
+            <span class="meta">{@hide_level}% hidden</span>
+          </label>
+        </div>
+
+        <div :if={@mode == "order" and active} class="type-area">
+          <p class="field-label">Put the words in order</p>
+          <p class="meta order-picked">
+            {if @order_pick == [],
+              do: "Tap words below to build the section.",
+              else: Enum.join(@order_pick, " ")}
+          </p>
+          <div class="order-options">
+            <button
+              :for={word <- order_options(active, assigns)}
+              type="button"
+              class="button button-secondary order-word"
+              phx-click="pick_order"
+              phx-value-word={word}
+            >
+              {word}
+            </button>
+          </div>
+          <div class="form-row fill-actions">
+            <p class="meta">Build the current section in the right order.</p>
+            <div class="button-row">
+              <button class="button button-secondary" type="button" phx-click="undo_order">
+                Undo
+              </button>
+              <button class="button button-secondary" type="button" phx-click="reset_order">
+                Reset
+              </button>
+              <button class="button button-primary" type="button" phx-click="check_order">
+                Check order
+              </button>
+            </div>
+          </div>
         </div>
 
         <div :if={@mode == "type"} class="type-area">
           <label class="field">
             <span class="field-label">Write from memory</span>
-            <textarea id="type-input" class="input textarea type-input" rows="5" name="answer" phx-keyup="answer" phx-debounce="200" placeholder="Type the current section here..."><%= @answer %></textarea>
+            <textarea
+              id="type-input"
+              class="input textarea type-input"
+              rows="5"
+              name="answer"
+              phx-keyup="answer"
+              phx-debounce="200"
+              placeholder="Type the current section here..."
+            ><%= @answer %></textarea>
           </label>
           <div class="form-row">
             <p class="meta">Type the section, then check it.</p>
@@ -154,12 +445,20 @@
           </div>
         </div>
 
-        <p :if={@feedback} class={"feedback #{if(elem(@feedback,0)==:ok, do: "is-good", else: "")}"} aria-live="polite"><%= elem(@feedback, 1) %></p>
+        <p
+          :if={@feedback}
+          class={"feedback #{if(elem(@feedback,0)==:ok, do: "is-good", else: "")}"}
+          aria-live="polite"
+        >
+          {elem(@feedback, 1)}
+        </p>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p class="meta">This MVP keeps texts in the LiveView session. Use export for a backup file.</p>
+    <p class="meta">
+      This MVP keeps texts in the LiveView session. Use export for a backup file.
+    </p>
   </footer>
 </div>

@@ -101,3 +101,29 @@ h2 { font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.01em; font-weight:
 .site-footer { padding-top: 24px; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 0; } .practice-head { align-items: flex-start; flex-direction: column; } .progress-wrap { width: 100%; } }
 @media (max-width: 640px) { .page { padding: 20px 16px 32px; } .site-header { flex-direction: column; } .header-actions, .button-row { width: 100%; } .form-row { align-items: flex-start; flex-direction: column; } .practice-content { font-size: 1.0625rem; line-height: 1.8; } }
+
+.button.is-selected { border-color: #000; color: #000; background: rgb(0 0 0 / 4%); }
+.mode-note { margin-bottom: 20px; display: grid; gap: 12px; }
+.slider-field { max-width: 320px; }
+.fill-form { display: grid; gap: 16px; }
+.fill-text { line-height: 2.1; }
+.blank-input {
+  width: 7.5ch;
+  min-width: 72px;
+  max-width: 180px;
+  margin: 0 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid rgb(0 0 0 / 42%);
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  line-height: 1.3;
+}
+.blank-input:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+.inline-word { padding: 0; border: 0; background: transparent; }
+.fill-actions { margin-top: 8px; }
+.order-picked { min-height: 1.5rem; margin: 10px 0 16px; color: var(--ink); }
+.order-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.order-word { min-height: 34px; padding: 0 12px; }
+.flash-group { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 50; }

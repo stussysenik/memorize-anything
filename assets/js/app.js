@@ -1,4 +1,4 @@
-// Phoenix LiveView client with small hooks for export/import/copy.
+// Phoenix LiveView client with small hooks for export/import/copy/listen.
 import {Socket} from "phoenix"
 import "phoenix_html"
 import {LiveSocket} from "phoenix_live_view"
@@ -61,6 +61,28 @@ Hooks.ImportLibrary = {
       const text = await file.text()
       this.pushEvent("import", {data: text})
       e.target.value = ""
+    })
+  }
+}
+
+Hooks.ListenChunk = {
+  mounted() { this.bind() },
+  updated() { this.bind() },
+  bind() {
+    if (this.bound) return
+    this.bound = true
+    this.el.addEventListener("click", () => {
+      const text = this.el.dataset.text || ""
+      if (!text) return
+      if (!("speechSynthesis" in window)) {
+        const node = document.querySelector(".feedback")
+        if (node) node.textContent = "Speech playback is not available in this browser."
+        return
+      }
+      window.speechSynthesis.cancel()
+      const u = new SpeechSynthesisUtterance(text)
+      u.rate = 0.95
+      window.speechSynthesis.speak(u)
     })
   }
 }
