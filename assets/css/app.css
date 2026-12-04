@@ -31,13 +31,14 @@ button, input, textarea { font: inherit; color: inherit; }
 button { background: none; }
 p, h1, h2 { margin: 0; }
 
-.page { max-width: var(--max); margin: 0 auto; padding: 24px 20px 40px; }
+.page { max-width: var(--max); margin: 0 auto; padding: 24px 20px 40px; overflow-x: clip; }
 .site-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding: 8px 0 24px; border-bottom: 1px solid var(--line); }
 .brand-mark { font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
 .brand-note { margin-top: 4px; color: var(--ink-2); font-size: 0.9375rem; }
 .header-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 0 48px; }
-.panel { padding: 32px 0; border-bottom: 1px solid var(--line); }
+.layout > * { min-width: 0; }
+.panel { padding: 32px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .intro, .practice-panel { grid-column: 1 / -1; }
 .eyebrow { font-size: 0.8125rem; font-weight: 500; color: var(--ink-2); margin-bottom: 12px; }
 h1 { max-width: 760px; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.08; letter-spacing: -0.03em; font-weight: 600; }
@@ -68,9 +69,9 @@ h2 { font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.01em; font-weight:
 .library-list { display: grid; }
 .library-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; padding: 14px 0; border-top: 1px solid var(--line); }
 .library-item:last-child { border-bottom: 1px solid var(--line); }
-.library-main { all: unset; cursor: pointer; display: block; }
+.library-main { all: unset; cursor: pointer; display: block; min-width: 0; }
 .library-item.is-active .library-title { text-decoration: underline; text-underline-offset: 3px; }
-.library-title { display: block; font-size: 0.9375rem; font-weight: 500; color: var(--ink); }
+.library-title { display: block; font-size: 0.9375rem; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
 .library-meta { display: block; margin-top: 4px; font-size: 0.8125rem; color: var(--ink-2); }
 .library-delete { padding: 4px 0; border: 0; background: none; color: var(--ink-2); font-size: 0.8125rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .practice-head { align-items: end; }
@@ -85,10 +86,11 @@ h2 { font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.01em; font-weight:
 .compact-field { min-width: min(280px, 100%); }
 .range { width: 100%; accent-color: #000; }
 .practice-meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
-.practice-content { min-height: 180px; font-size: 1.125rem; line-height: 1.85; letter-spacing: -0.005em; white-space: pre-wrap; word-wrap: break-word; }
+.practice-surface { min-width: 0; }
+.practice-content { min-height: 180px; font-size: 1.125rem; line-height: 1.85; letter-spacing: -0.005em; white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word; }
 .empty-state { color: var(--ink-2); font-size: 1rem; }
 .ws { white-space: pre-wrap; }
-.word { display: inline; border: 0; padding: 1px 0; margin: 0; background: transparent; border-radius: 4px; cursor: pointer; font: inherit; line-height: inherit; }
+.word { display: inline; border: 0; padding: 1px 0; margin: 0; background: transparent; border-radius: 4px; cursor: pointer; font: inherit; line-height: inherit; max-width: 100%; }
 .word:disabled { cursor: default; }
 .word.is-hidden { color: transparent; background: rgb(0 0 0 / 10%); border-radius: 3px; }
 .word.is-active { background: rgb(0 0 0 / 8%); }
@@ -100,7 +102,24 @@ h2 { font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.01em; font-weight:
 .feedback.is-good { color: #000; }
 .site-footer { padding-top: 24px; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 0; } .practice-head { align-items: flex-start; flex-direction: column; } .progress-wrap { width: 100%; } }
-@media (max-width: 640px) { .page { padding: 20px 16px 32px; } .site-header { flex-direction: column; } .header-actions, .button-row { width: 100%; } .form-row { align-items: flex-start; flex-direction: column; } .practice-content { font-size: 1.0625rem; line-height: 1.8; } }
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 32px; }
+  .site-header { flex-direction: column; align-items: stretch; }
+  .header-actions { width: 100%; }
+  .header-actions .button, .header-actions .file-label { flex: 1 1 140px; }
+  .form-row { align-items: stretch; flex-direction: column; }
+  .button-row { width: 100%; }
+  .button-row .button { flex: 1 1 120px; }
+  .practice-controls { align-items: stretch; }
+  .compact-field { min-width: 100%; width: 100%; }
+  .mode-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mode-button { width: 100%; }
+  .practice-meta { flex-direction: column; align-items: stretch; }
+  .practice-content { font-size: 1.0625rem; line-height: 1.8; }
+  .blank-input { width: 6.5ch; min-width: 56px; max-width: 100%; }
+  .order-options { gap: 6px; }
+  .flash-group { left: 12px; right: 12px; }
+}
 
 .button.is-selected { border-color: #000; color: #000; background: rgb(0 0 0 / 4%); }
 .mode-note { margin-bottom: 20px; display: grid; gap: 12px; }
