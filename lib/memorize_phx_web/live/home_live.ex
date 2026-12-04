@@ -751,7 +751,10 @@ defmodule MemorizePhxWeb.HomeLive do
 
   def word_class(assigns, index, start_idx, end_idx, hidden?, revealed?) do
     [
-      if(index >= start_idx and index < end_idx, do: "is-active", else: nil),
+      if(index >= start_idx and index < end_idx and assigns.mode != "type",
+        do: "is-active",
+        else: nil
+      ),
       if(hidden?, do: "is-hidden", else: nil),
       if(revealed?, do: "is-revealed", else: nil),
       if(index < start_idx, do: "is-past", else: nil),
@@ -764,9 +767,9 @@ defmodule MemorizePhxWeb.HomeLive do
     |> Enum.join(" ")
   end
 
-  def display_word(%{mode: "type"}, _value, index, start_idx, end_idx, _hidden?, _revealed?)
+  def display_word(%{mode: "type"}, value, index, start_idx, end_idx, _hidden?, _revealed?)
       when index >= start_idx and index < end_idx,
-      do: "_____"
+      do: mask_letters(value)
 
   def display_word(%{mode: "order"}, _value, index, start_idx, end_idx, _hidden?, _revealed?)
       when index >= start_idx and index < end_idx,
@@ -781,4 +784,96 @@ defmodule MemorizePhxWeb.HomeLive do
       do: first_letters(value)
 
   def display_word(_assigns, value, _index, _start_idx, _end_idx, _hidden?, _revealed?), do: value
+
+  defp mask_letters(value), do: Regex.replace(~r/[\p{L}\p{N}]/u, value, "_")
+
+  attr :token, :map, required: true
+  attr :ctx, :map, required: true
+  attr :start_idx, :integer, required: true
+  attr :end_idx, :integer, required: true
+
+  def practice_token(%{token: %{word?: false, value: value}} = assigns) do
+    assigns = assign(assigns, :value, value)
+
+    ~H"""
+    <span class="ws">{@value}</span>
+    """
+  end
+
+  def practice_token(assigns) do
+    %{token: token, ctx: ctx, start_idx: start_idx, end_idx: end_idx} = assigns
+    hidden? = hidden_word?(ctx, token.index, start_idx, end_idx)
+    revealed? = MapSet.member?(ctx.revealed, token.index)
+
+    assigns =
+      assign(assigns,
+        text: display_word(ctx, token.value, token.index, start_idx, end_idx, hidden?, revealed?),
+        class: word_class(ctx, token.index, start_idx, end_idx, hidden?, revealed?),
+        disabled: not clickable_word?(ctx, token.index, start_idx, end_idx, hidden?)
+      )
+
+    ~H"""
+    <button
+      phx-no-format
+      type="button"
+      class={"word #{@class}"}
+      phx-click="toggle_word"
+      phx-value-index={@token.index}
+      disabled={@disabled}
+    >{@text}</button>
+    """
+  end
+
+  def fill_token(%{token: %{word?: false, value: value}} = assigns) do
+    assigns = assign(assigns, :value, value)
+
+    ~H"""
+    <span class="ws">{@value}</span>
+    """
+  end
+
+  def fill_token(assigns) do
+    %{token: token, ctx: ctx, start_idx: start_idx, end_idx: end_idx} = assigns
+
+    in_section? = token.index >= start_idx and token.index < end_idx
+
+    hidden? =
+      in_section? and MapSet.member?(ctx.hidden, token.index) and
+        not MapSet.member?(ctx.revealed, token.index)
+
+    revealed? = MapSet.member?(ctx.revealed, token.index)
+
+    if hidden? do
+      assigns =
+        assign(assigns,
+          guess: Map.get(ctx.guesses, to_string(token.index), ""),
+          placeholder: blank_hint(token.value)
+        )
+
+      ~H"""
+      <input
+        phx-no-format
+        type="text"
+        name={"g[#{@token.index}]"}
+        class="blank-input"
+        style={"width: #{max(String.length(@token.value) + 1, 4)}ch"}
+        autocomplete="off"
+        spellcheck="false"
+        value={@guess}
+        placeholder={@placeholder}
+        aria-label={"Word #{@token.index + 1}"}
+      />
+      """
+    else
+      assigns =
+        assign(assigns,
+          class:
+            "word inline-word #{if(in_section?, do: "is-active", else: "")} #{if(revealed?, do: "is-revealed", else: "")}"
+        )
+
+      ~H"""
+      <span phx-no-format class={@class}>{@token.value}</span>
+      """
+    end
+  end
 end

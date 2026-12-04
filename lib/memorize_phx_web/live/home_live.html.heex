@@ -297,70 +297,34 @@
           </div>
         </div>
 
-        <div class="practice-content" id="practice-content">
+        <div
+          class={"practice-content #{if @mode == "order", do: "is-compact", else: ""}"}
+          id="practice-content"
+        >
           <p :if={is_nil(active)} class="empty-state">Save a text to start practicing.</p>
           <p :if={active && count == 0} class="empty-state">
             This text is empty. Add some words to practice.
           </p>
           <%= if active && count > 0 and @mode not in ["blanks", "order"] do %>
-            <%= for token <- tokens(active.body, assigns) do %>
-              <%= if token.word? do %>
-                <% hidden? = hidden_word?(assigns, token.index, start_idx, end_idx) %>
-                <% revealed? = MapSet.member?(@revealed, token.index) %>
-                <button
-                  type="button"
-                  class={"word #{word_class(assigns, token.index, start_idx, end_idx, hidden?, revealed?)}"}
-                  phx-click="toggle_word"
-                  phx-value-index={token.index}
-                  disabled={
-                    not clickable_word?(assigns, token.index, start_idx, end_idx, hidden?)
-                  }
-                >
-                  {display_word(
-                    assigns,
-                    token.value,
-                    token.index,
-                    start_idx,
-                    end_idx,
-                    hidden?,
-                    revealed?
-                  )}
-                </button>
-              <% else %>
-                <span class="ws">{token.value}</span>
-              <% end %>
-            <% end %>
+            <.practice_token
+              :for={token <- tokens(active.body, assigns)}
+              token={token}
+              ctx={assigns}
+              start_idx={start_idx}
+              end_idx={end_idx}
+            />
           <% end %>
 
           <%= if active && count > 0 and @mode == "blanks" do %>
             <.form for={%{}} as={:fill} id="fill-form" phx-submit="fill_blanks" class="fill-form">
               <div class="fill-text">
-                <%= for token <- tokens(active.body, assigns) do %>
-                  <%= if token.word? do %>
-                    <% hidden? =
-                      token.index >= start_idx and token.index < end_idx and
-                        MapSet.member?(@hidden, token.index) and
-                        not MapSet.member?(@revealed, token.index) %>
-                    <%= if hidden? do %>
-                      <input
-                        type="text"
-                        name={"g[#{token.index}]"}
-                        class="blank-input"
-                        autocomplete="off"
-                        spellcheck="false"
-                        value={Map.get(@guesses, to_string(token.index), "")}
-                        placeholder={blank_hint(token.value)}
-                        aria-label={"Word #{token.index + 1}"}
-                      />
-                    <% else %>
-                      <span class={"word inline-word #{if(token.index >= start_idx and token.index < end_idx, do: "is-active", else: "")} #{if(MapSet.member?(@revealed, token.index), do: "is-revealed", else: "")}"}>
-                        {token.value}
-                      </span>
-                    <% end %>
-                  <% else %>
-                    <span class="ws">{token.value}</span>
-                  <% end %>
-                <% end %>
+                <.fill_token
+                  :for={token <- tokens(active.body, assigns)}
+                  token={token}
+                  ctx={assigns}
+                  start_idx={start_idx}
+                  end_idx={end_idx}
+                />
               </div>
               <div class="form-row fill-actions">
                 <p class="meta">Fill the blanks for this section, then check.</p>
