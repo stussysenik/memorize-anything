@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
-- Created a static "Memorize by heart" MVP in `/data/memorize-anything` (no prior app files).
-- Scope: local text library, editor, practice modes (Reveal, Blanks, First letters, Type, Speak), progress tracking, JSON export/import, and clipboard copy.
-- Verification: manual browser smoke pass planned via local static serve + DOM checks; no project lint/typecheck scripts present.
+- Bootstrapped a static MVP, then replaced the folder contents with a Phoenix LiveView app in place (`/data/memorize-anything`) per owner direction.
+- Implemented `MemorizePhxWeb.HomeLive` (session-state MVP): library CRUD, sectioned practice, modes (Reveal/Blanks/First letters/Type), progress, typed check, copy/export/import JSON hooks.
+- Applied calm Scandinavian monochrome styling and removed default Phoenix home page/routes.
+- Verification: `mix compile` passed; server returned `200` on `/` and rendered expected UI. Session storage is intentional for this MVP (no DB).

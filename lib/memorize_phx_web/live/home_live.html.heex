@@ -1,0 +1,165 @@
+<div class="page">
+  <header class="site-header">
+    <div class="brand">
+      <p class="brand-mark">Memorize by heart</p>
+      <p class="brand-note">Practice recall, not rereading.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="button button-secondary" id="export-library" phx-hook="ExportLibrary" data-items={Jason.encode!(export_items(@items))}>Export library</button>
+      <label class="button button-secondary file-label" for="import-library">
+        Import library
+        <input id="import-library" type="file" accept="application/json" phx-hook="ImportLibrary">
+      </label>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel intro">
+      <p class="eyebrow">Any text</p>
+      <h1>Keep the words you need.</h1>
+      <p class="lede">Paste a speech, script, poem, essay, prayer, or study note. Practice it in small pieces until you can say it from memory.</p>
+    </section>
+
+    <section class="panel editor-panel" aria-labelledby="editor-title">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Text</p>
+          <h2 id="editor-title">Your memorization</h2>
+        </div>
+        <p class="save-state" aria-live="polite"><%= @status %></p>
+      </div>
+
+      <.form for={@form} id="text-form" phx-change="validate" phx-submit="save" class="editor-form">
+        <label class="field">
+          <span class="field-label">Title</span>
+          <input id="title-input" name="text[title]" class="input" type="text" maxlength="120" placeholder="Morning speech" value={@form[:title].value} required>
+        </label>
+        <label class="field">
+          <span class="field-label">Text</span>
+          <textarea id="body-input" name="text[body]" class="input textarea" rows="10" placeholder="Paste the text you want to memorize..." required><%= @form[:body].value %></textarea>
+        </label>
+        <div class="form-row">
+          <p class="meta"><%= word_count(@form[:body].value || "") %> words · <%= line_count(@form[:body].value || "") %> lines</p>
+          <div class="button-row">
+            <button class="button button-secondary" type="button" phx-click="new">New text</button>
+            <button class="button button-primary" type="submit">Save text</button>
+          </div>
+        </div>
+      </.form>
+    </section>
+
+    <section class="panel library-panel" aria-labelledby="library-title">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Library</p>
+          <h2 id="library-title">Saved texts</h2>
+        </div>
+        <p class="meta"><%= length(@items) %> <%= if length(@items) == 1, do: "text", else: "texts" %></p>
+      </div>
+
+      <div class="library-list" aria-live="polite">
+        <p :if={@items == []} class="empty-state">No texts yet. Save one to begin.</p>
+        <div :for={item <- Enum.sort_by(@items, & &1.updated_at, {:desc, DateTime})} class={"library-item #{if item.id == @active_id, do: "is-active", else: ""}"}>
+          <button type="button" class="library-main" phx-click="select" phx-value-id={item.id}>
+            <span class="library-title"><%= item.title %></span>
+            <span class="library-meta"><%= word_count(item.body) %> words · <%= item.progress %>% learned</span>
+          </button>
+          <button type="button" class="library-delete" phx-click="delete" phx-value-id={item.id} data-confirm={"Delete \"#{item.title}\"?"}>Delete</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel practice-panel" aria-labelledby="practice-title">
+      <% active = active_item(assigns) %>
+      <div class="panel-head practice-head">
+        <div>
+          <p class="eyebrow">Practice</p>
+          <h2 id="practice-title">Recall</h2>
+          <p class="meta"><%= if active, do: active.title, else: "No text selected" %></p>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>Progress</span>
+            <span><%= if active, do: active.progress, else: 0 %>%</span>
+          </div>
+          <div class="progress-track" role="meter" aria-label="Memorization progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={if(active, do: active.progress, else: 0)}>
+            <div class="progress-bar" style={"width: #{if(active, do: active.progress, else: 0)}%"}></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-row" role="radiogroup" aria-label="Practice mode">
+        <button :for={mode <- ["reveal", "blanks", "first", "type"]} type="button" class={"mode-button #{if @mode == mode, do: "is-active", else: ""}"} phx-click="mode" phx-value-mode={mode}>
+          <%= mode_label(mode) %>
+        </button>
+      </div>
+
+      <div class="practice-controls">
+        <label class="field compact-field">
+          <span class="field-label">Words at a time</span>
+          <input id="chunk-size" class="range" type="range" min="1" max="12" value={@chunk_size} phx-change="chunk_size" name="size">
+          <span class="meta"><%= @chunk_size %></span>
+        </label>
+        <div class="button-row">
+          <button class="button button-secondary" type="button" phx-click="prev">Previous</button>
+          <button class="button button-secondary" type="button" phx-click="next">Next</button>
+          <button :if={@mode == "blanks"} class="button button-secondary" type="button" phx-click="new_blanks">New blanks</button>
+        </div>
+      </div>
+
+      <% active = active_item(assigns) %>
+      <% {start_idx, end_idx, total, count} = if(active, do: current_range(active, assigns), else: {0,0,0,0}) %>
+      <div class="practice-surface">
+        <div class="practice-meta">
+          <p class="meta"><%= if total == 0, do: "No words yet", else: "Section #{@chunk_index + 1} of #{total}" %></p>
+          <div class="button-row">
+            <button type="button" class="button button-quiet" id="copy-text" phx-hook="CopyText" data-text={if(active, do: active.body, else: "")}>Copy text</button>
+            <button type="button" class="button button-quiet" id="export-text" phx-hook="ExportText" data-item={if(active, do: Jason.encode!(%{id: active.id, title: active.title, body: active.body, progress: active.progress, known_chunks: MapSet.to_list(active.known_chunks || MapSet.new())}), else: "")}>Export text</button>
+            <button type="button" class="button button-quiet" phx-click="mark_known">Mark section learned</button>
+          </div>
+        </div>
+
+        <div class="practice-content">
+          <p :if={is_nil(active)} class="empty-state">Save a text to start practicing.</p>
+          <p :if={active && count == 0} class="empty-state">This text is empty. Add some words to practice.</p>
+          <%= if active && count > 0 do %>
+            <%= for token <- tokens(active.body) do %>
+              <%= if token.word? do %>
+                <% hidden? = hidden_word?(assigns, token.index, start_idx, end_idx) %>
+                <% revealed? = MapSet.member?(@revealed, token.index) %>
+                <button
+                  type="button"
+                  class={"word #{word_class(assigns, token.index, start_idx, end_idx, hidden?, revealed?)}"}
+                  phx-click="toggle_word"
+                  phx-value-index={token.index}
+                  disabled={not clickable_word?(assigns, token.index, start_idx, end_idx, hidden?)}
+                >
+                  <%= display_word(assigns, token.value, token.index, start_idx, end_idx, hidden?, revealed?) %>
+                </button>
+              <% else %>
+                <span class="ws"><%= token.value %></span>
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+
+        <div :if={@mode == "type"} class="type-area">
+          <label class="field">
+            <span class="field-label">Write from memory</span>
+            <textarea id="type-input" class="input textarea type-input" rows="5" name="answer" phx-keyup="answer" phx-debounce="200" placeholder="Type the current section here..."><%= @answer %></textarea>
+          </label>
+          <div class="form-row">
+            <p class="meta">Type the section, then check it.</p>
+            <button class="button button-primary" type="button" phx-click="check">Check</button>
+          </div>
+        </div>
+
+        <p :if={@feedback} class={"feedback #{if(elem(@feedback,0)==:ok, do: "is-good", else: "")}"} aria-live="polite"><%= elem(@feedback, 1) %></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p class="meta">This MVP keeps texts in the LiveView session. Use export for a backup file.</p>
+  </footer>
+</div>
